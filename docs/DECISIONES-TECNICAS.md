@@ -223,3 +223,11 @@ Pedido por Miguel el 2026-10-13. Se agrega la fila **11** a la tabla de `CLAUDE.
 - **Llave de subida nueva:** `E:\06 Mis apps\keys\simple\simple-upload-keystore.jks`, alias `simple_upload`, SHA-1 `14:14:F0:8F…20:7F`. **Vale desde el 2026-10-15 00:29 (hora de Argentina)**: antes de eso Play rechaza un AAB firmado con ella. `android/key.properties` (no va a git) apunta a esa ruta.
 - Al final: versión **1.1.12 (18)**, tag (D-012), AAB firmado con la llave nueva y subido después del 15/10 00:29.
 - Hecho el 2026-10-13: tag `v1.1.12+18` en el commit `5ae9901` (el que se compiló). AAB firmado con la llave de subida nueva (`CN=Simple App`, SHA-1 `14:14:F0:8F…20:7F`), sha256 `fb3818f3…04690997af`. En `mapping.txt` quedan sin renombrar `TypeToken` y `NotificationDetails` (P-25). **Falta subirlo** a Play después del 15/10 00:29.
+
+### D-037 — Billing 9.1.0 y Flutter 3.47.9 (2026-11-06)
+- Play bloqueaba actualizaciones (alerta "usar Billing 8.0.0 o posterior", plazo 31/10/2026) por paquetes viejos activos en alpha (1.1.4) e interna (1.1.6). La 1.1.12 ya traía Billing 8.0.0; se subió a **9.1.0** (recomendado por Play) con `in_app_purchase_android` 0.5.5 (lock y `pubspec.yaml` con `^0.5.5`).
+- 0.5.5 exige Dart 3.12+: Flutter pasó de 3.41.9 a **3.47.9** (Dart 3.13.7), instalado aparte en `C:\flutter-3.47.9` (el PATH de usuario apunta ahí; `C:\flutter` queda de respaldo).
+- Android: Gradle 8.11.1 → **8.14**, AGP 8.9.1 → **8.11.1**, Kotlin 2.1.0 → **2.2.20** (mínimos del Flutter nuevo). Flutter sumó `android.builtInKotlin=false` y `android.newDsl=false` a `gradle.properties`. Aviso: Flutter pedirá Kotlin 2.3.20+ más adelante.
+- 0.5.5: `billingUnavailable` reemplaza a `error` cuando el sistema bloquea Play Store; `PurchaseService` no compara códigos, no hizo falta cambiar código.
+- Comprobado: 242 tests pasan, `flutter analyze` sin errores (33 avisos `unused_catch_stack`), AAB 1.1.12 (18) con `billing_client=9.1.0`, sha256 `4CB396EF…74CB`. **Falta:** probar compra/restaurar/reembolso en teléfono, subir a producción + interna + alpha, y revisar "Ver paquetes de aplicaciones" en Play Console. Si Play dice que el código 18 ya existe, pasar a 1.1.13 (19).
+- Otras apps (Bruma, MixFlow, Cotiza) no se probaron con el Flutter nuevo.
