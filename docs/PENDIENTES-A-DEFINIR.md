@@ -3,7 +3,7 @@
 > Preguntas abiertas. Cuando Miguel responde, la respuesta se escribe acá y **pasa a valer más que la Especificación** (ver D-001).
 > Formato: pregunta · lo que sabemos · respuesta (vacía hasta que se decida).
 
-Última revisión: 2026-10-13 (diagnóstico, P-25).
+Última revisión: 2026-11-11 (auditoría, P-26 y P-27).
 
 ---
 
@@ -133,4 +133,18 @@ Dentro de la app sigue el ícono viejo (fondo transparente: Android le pone un c
 ### P-25 — En Ajustes no se puede apagar el recordatorio diario
 Visto por Miguel el 2026-10-13 en la 1.1.11 (17) de la tienda. Leyendo el código parece bien: el interruptor llama a `NotificationService.setReminderEnabled(false)`, que guarda "apagado" y `scheduleDailyReminder` cancela el aviso (`_notifications.cancel(_reminderId)`). Así que la falla hay que verla en la app. Falta saber cuál de las dos pasa: (a) el interruptor no se mueve o vuelve a prenderse solo, o (b) se apaga pero los avisos siguen llegando.
 **Respuesta (2026-10-13, chat 11):** es la (a), en las dos direcciones: el interruptor no se mueve al tocarlo y el cambio aparece recién al salir y volver a entrar. Causa: la versión de la tienda se compila con R8 en modo completo (`android.enableR8.fullMode=true`) y no había reglas para Gson, que `flutter_local_notifications` usa para guardar los avisos programados. `cancel` y `zonedSchedule` tiraban `PlatformException` después de que prefs ya había guardado el valor nuevo; el error cortaba `_toggleReminder` antes del `setState`, y al volver a entrar la pantalla leía prefs. Arreglo: reglas de Gson en `android/app/proguard-rules.pro`; `scheduleDailyReminder` ya no deja subir errores del plugin; el interruptor se mueve al instante y vuelve atrás solo si se niega el permiso. Test: `test/reminder_toggle_test.dart` (falla con el código viejo). Falta probarlo en el teléfono con la 1.1.12 (18) firmada, porque el fallo de R8 solo pasa en compilación de release.
+
+### P-26 — La huella (o el bloqueo del teléfono) abre la Bóveda sin su PIN
+Visto en la auditoría del 2026-11-11 (D-038). Si la huella de la app está prendida, la pantalla del PIN de la Bóveda también acepta la huella, y la huella acepta como repuesto el bloqueo del teléfono (patrón o PIN del teléfono, D-035). Entonces alguien que sabe desbloquear el teléfono puede abrir la Bóveda, o apagar su PIN desde Ajustes, sin saber el PIN de la Bóveda.
+**Opciones:** (a) la Bóveda solo se abre con su propio PIN; (b) acepta la huella pero no el bloqueo del teléfono; (c) dejarlo como está (comodidad).
+**Respuesta:** _(pendiente)_
+
+### P-27 — Detalles menores vistos en la auditoría
+No se tocaron el 2026-11-11 porque no rompen nada o cambian cómo se usa la app:
+- Pagar una deuda y anotar el gasto son dos pasos: si el segundo falla, la deuda queda pagada sin el gasto. Además se puede pagar más de lo que falta.
+- La app pide el permiso de notificaciones al abrir, antes de la pantalla de consentimiento.
+- `error_logs.txt` (errores guardados en el teléfono) crece sin límite.
+- El recordatorio usa una zona horaria "parecida" a la del teléfono; fuera de Argentina puede correrse una hora con el cambio de horario.
+- En inglés, el aviso de borrar una deuda dice "this movement" (el texto se arma reemplazando una palabra en español).
+**Respuesta:** _(pendiente)_
 

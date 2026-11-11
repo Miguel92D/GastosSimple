@@ -3,7 +3,7 @@
 > Cosas ya decididas. **Este documento manda sobre todos los demás.**
 > Una decisión solo se cambia con una nueva entrada (D-0xx) que diga cuál reemplaza.
 
-Última revisión: 2026-10-13 (chat 11, D-036).
+Última revisión: 2026-11-11 (auditoría, D-038).
 
 ---
 
@@ -232,3 +232,14 @@ Pedido por Miguel el 2026-10-13. Se agrega la fila **11** a la tabla de `CLAUDE.
 - Comprobado: 242 tests pasan, `flutter analyze` sin errores (33 avisos `unused_catch_stack`), AAB 1.1.12 (18) con `billing_client=9.1.0`, sha256 `4CB396EF…74CB`. **Falta:** probar compra/restaurar/reembolso en teléfono, subir a producción + interna + alpha, y revisar "Ver paquetes de aplicaciones" en Play Console. Si Play dice que el código 18 ya existe, pasar a 1.1.13 (19).
 - Otras apps (Bruma, MixFlow, Cotiza) no se probaron con el Flutter nuevo.
 - Hecho el 2026-11-06: versión **1.1.13 (19)**, tag `v1.1.13+19` en el commit `dbbd967` (el que se compiló; Billing en `d9a0fcb`). AAB firmado con la llave de subida nueva (SHA-1 `14:14:F0:8F…20:7F`), 62,6 MB, sha256 `84e3fce7…68be94`, en `buildpp\outputsundleeleasepp-release.aab`. **Falta:** pruebas en teléfono y subida a Play.
+
+### D-038 — Auditoría general (2026-11-11)
+Tarea fuera de la tabla de chats, pedida por Miguel ("audita y repara todo lo que haga falta"). Se revisó todo `lib/`, Android y los tests. Arreglado:
+- **El botón "atrás" de Android saltaba el bloqueo de la app.** Al volver de segundo plano se abre la pantalla de PIN encima de la que estaba; con "atrás" se cerraba y quedaba todo a la vista sin PIN ni huella. Ahora, con la app bloqueada, `PinScreen` no se puede cerrar con "atrás" (`PopScope`): "atrás" sale de la app. Con la app abierta (Ajustes pide el PIN actual antes de apagarlo) "atrás" sigue cancelando. Tests: `test/privacy_security_test.dart`.
+- **La tecla "." no escribía decimales.** En teclados que solo traen "." (teléfono en inglés, Samsung) no se podían cargar centavos. `CurrencyInputFormatter` toma un "." recién tipeado como coma; pegar "600.000" se sigue leyendo como miles. Test: `test/currency_service_test.dart`.
+- **Metas:** borrar una meta pide confirmación, igual que Deudas (antes un toque la borraba con lo ahorrado; textos `delete_goal_title` / `delete_goal_body`). Editar una meta con la fecha vencida ya no rompe el calendario. El total ahorrado y las metas activas se cuentan en centavos (D-005).
+- **Deudas:** no se guarda una deuda sin nombre (solo espacios) o con total cero.
+- **Arranque:** si Firebase no inicia, la app abre igual (antes quedaba en blanco).
+- **`flutter analyze` limpio otra vez** (D-010): se sacaron los 33 avisos `unused_catch_stack` de `database_helper.dart` que había dejado el Flutter nuevo (D-037).
+- Comprobado: `flutter analyze` sin problemas, **245 tests** pasan. No cambió la base de datos, ni la versión, ni ningún cálculo de las pantallas. **Falta:** probar en el teléfono y publicar (sería 1.1.14 (20)).
+- Quedó para decidir: P-26 (huella y Bóveda) y P-27 (detalles menores).

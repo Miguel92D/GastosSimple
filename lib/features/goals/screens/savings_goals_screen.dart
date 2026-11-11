@@ -68,6 +68,31 @@ class _SavingsGoalsScreenState extends State<SavingsGoalsScreen> {
     );
   }
 
+  /// Borrar una meta pide confirmación, igual que borrar una deuda: antes
+  /// un toque en el tacho la borraba al instante, con lo ahorrado.
+  Future<void> _confirmDeleteGoal(Goal goal) async {
+    final l10n = context.read<AppLocaleController>();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(l10n.text('delete_goal_title')),
+        content: Text(l10n.text('delete_goal_body', {'name': goal.name})),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(l10n.text('cancel')),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            style: TextButton.styleFrom(foregroundColor: AppColors.expenseRed),
+            child: Text(l10n.text('delete')),
+          ),
+        ],
+      ),
+    );
+    if (ok == true) await _controller.deleteGoal(goal.id!);
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.read<AppLocaleController>();
@@ -102,7 +127,7 @@ class _SavingsGoalsScreenState extends State<SavingsGoalsScreen> {
                     child: _GoalItemCard(
                       goal: goal,
                       onEdit: () => _showCreateGoalModal(goal),
-                      onDelete: () => _controller.deleteGoal(goal.id!),
+                      onDelete: () => _confirmDeleteGoal(goal),
                       onAddMoney: () => _showAddMoneyModal(goal),
                     ),
                   ),
@@ -363,6 +388,14 @@ class _CreateGoalModalState extends State<_CreateGoalModal> {
   }
 
   @override
+  void dispose() {
+    _nameController.dispose();
+    _amountController.dispose();
+    _dateController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     return GestureDetector(
       onTap: () => FocusScope.of(context).unfocus(),
@@ -430,11 +463,18 @@ class _CreateGoalModalState extends State<_CreateGoalModal> {
               icon: AppIcons.day,
               readOnly: true,
               onTap: () async {
+                // Una meta con la fecha ya vencida (o muy lejana, de un
+                // respaldo) rompía el calendario: la fecha inicial tiene que
+                // estar entre la primera y la última.
+                final now = DateTime.now();
+                final last = now.add(const Duration(days: 3650));
                 final picked = await showDatePicker(
                   context: context,
-                  initialDate: _targetDate,
-                  firstDate: DateTime.now(),
-                  lastDate: DateTime.now().add(const Duration(days: 3650)),
+                  initialDate: _targetDate.isBefore(now)
+                      ? now
+                      : (_targetDate.isAfter(last) ? last : _targetDate),
+                  firstDate: now,
+                  lastDate: last,
                 );
                 if (picked != null) {
                   setState(() {

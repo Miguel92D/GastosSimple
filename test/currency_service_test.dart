@@ -101,4 +101,44 @@ void main() {
       '900,60',
     );
   });
+
+  test('la tecla "." del teclado vale como coma decimal', () {
+    final formatter = CurrencyInputFormatter();
+    TextEditingValue tipear(TextEditingValue antes, String tecla) {
+      final texto = antes.text + tecla;
+      return formatter.formatEditUpdate(
+        antes,
+        TextEditingValue(
+          text: texto,
+          selection: TextSelection.collapsed(offset: texto.length),
+        ),
+      );
+    }
+
+    var valor = const TextEditingValue();
+    for (final tecla in '1234.5'.split('')) {
+      valor = tipear(valor, tecla);
+    }
+    expect(valor.text, '1.234,5');
+    expect(valor.selection.end, valor.text.length);
+    expect(CurrencyHelper.parseAmount(valor.text), 1234.5);
+
+    // Un segundo separador decimal no entra.
+    expect(tipear(valor, '.').text, '1.234,5');
+    expect(tipear(valor, ',').text, '1.234,5');
+
+    // Pegar un monto con puntos de miles sigue leyéndose como miles.
+    expect(
+      formatter
+          .formatEditUpdate(
+            const TextEditingValue(),
+            const TextEditingValue(
+              text: '600.000',
+              selection: TextSelection.collapsed(offset: 7),
+            ),
+          )
+          .text,
+      '600.000',
+    );
+  });
 }

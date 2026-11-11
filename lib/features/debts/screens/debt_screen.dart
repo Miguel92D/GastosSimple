@@ -20,6 +20,7 @@ import '../../../core/state/app_state.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../utils/debt_expense.dart';
 import '../utils/debt_math.dart';
+import '../../../core/utils/money.dart';
 import 'package:gastos_simple/core/ui/app_icons.dart';
 import 'package:gastos_simple/core/ui/widgets/app_round_button.dart';
 import 'package:gastos_simple/core/ui/widgets/app_action_button.dart';
@@ -235,7 +236,10 @@ class _DebtScreenState extends State<DebtScreen> {
     TextEditingController diaCierreController,
     TextEditingController cuotasTotalesController,
   ) async {
-    if (nombreController.text.isEmpty || montoTotalController.text.isEmpty) {
+    // Sin nombre (solo espacios) o con total cero la deuda quedaba guardada
+    // vacía y marcada como "pagada".
+    final total = CurrencyHelper.parseAmount(montoTotalController.text) ?? 0;
+    if (nombreController.text.trim().isEmpty || Money.toCents(total) <= 0) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
@@ -250,8 +254,8 @@ class _DebtScreenState extends State<DebtScreen> {
 
     final newDebt = Debt(
       id: debt?.id,
-      nombre: nombreController.text,
-      montoTotal: CurrencyHelper.parseAmount(montoTotalController.text) ?? 0,
+      nombre: nombreController.text.trim(),
+      montoTotal: total,
       pagoMinimo: CurrencyHelper.parseAmount(pagoMinimoController.text) ?? 0,
       tasaInteres: tasaInteresController.text.isNotEmpty
           ? double.tryParse(tasaInteresController.text.replaceAll(',', '.'))

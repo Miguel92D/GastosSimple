@@ -306,7 +306,7 @@ SELECT id, monto, categoria, tipo, fecha, is_secret, nota, is_recurring, goal_id
     try {
       final db = await DatabaseHelper.instance.database;
       return await db.insert('transactions', mov.toMap());
-    } catch (e, _) {
+    } catch (e) {
       debugPrint('DB Error (insertTransaction): $e');
       throw DatabaseException('Operación fallida en insertTransaction', e);
     }
@@ -324,7 +324,7 @@ SELECT id, monto, categoria, tipo, fecha, is_secret, nota, is_recurring, goal_id
         mov.toMap(),
         conflictAlgorithm: ConflictAlgorithm.replace,
       );
-    } catch (e, _) {
+    } catch (e) {
       debugPrint('DB Error (restoreTransaction): $e');
       throw DatabaseException('Operación fallida en restoreTransaction', e);
     }
@@ -341,7 +341,7 @@ SELECT id, monto, categoria, tipo, fecha, is_secret, nota, is_recurring, goal_id
       if (result.isNotEmpty) {
         return model.Transaction.fromMap(result.first);
       }
-    } catch (e, _) {
+    } catch (e) {
       debugPrint('DB Error (getTransactionById): $e');
       throw DatabaseException('Operación fallida en getTransactionById', e);
     }
@@ -373,7 +373,7 @@ SELECT id, monto, categoria, tipo, fecha, is_secret, nota, is_recurring, goal_id
         'is_secret': mov.isSecret,
         'anchor_day': anchorDay,
       });
-    } catch (e, _) {
+    } catch (e) {
       debugPrint('DB Error (insertRecurringTransaction): $e');
       throw DatabaseException(
         'Operación fallida en insertRecurringTransaction',
@@ -413,7 +413,7 @@ SELECT id, monto, categoria, tipo, fecha, is_secret, nota, is_recurring, goal_id
         'installments_paid': 0,
         'installments_total_amount': Money.round(totalAmount),
       });
-    } catch (e, _) {
+    } catch (e) {
       debugPrint('DB Error (insertInstallmentPlan): $e');
       throw DatabaseException('Operación fallida en insertInstallmentPlan', e);
     }
@@ -432,7 +432,7 @@ SELECT id, monto, categoria, tipo, fecha, is_secret, nota, is_recurring, goal_id
         orderBy: 'date DESC',
       );
       return result.map((json) => model.Transaction.fromMap(json)).toList();
-    } catch (e, _) {
+    } catch (e) {
       debugPrint('DB Error (getAllTransactions): $e');
       throw DatabaseException('Operación fallida en getAllTransactions', e);
     }
@@ -452,7 +452,7 @@ SELECT id, monto, categoria, tipo, fecha, is_secret, nota, is_recurring, goal_id
         'icon': map['icon'],
         'created_at': map['createdAt'],
       });
-    } catch (e, _) {
+    } catch (e) {
       debugPrint('DB Error (insertGoal): $e');
       throw DatabaseException('Operación fallida en insertGoal', e);
     }
@@ -477,7 +477,7 @@ SELECT id, monto, categoria, tipo, fecha, is_secret, nota, is_recurring, goal_id
               : DateTime.now(),
         );
       }).toList();
-    } catch (e, _) {
+    } catch (e) {
       debugPrint('DB Error (getGoals): $e');
       throw DatabaseException('Operación fallida en getGoals', e);
     }
@@ -500,7 +500,7 @@ SELECT id, monto, categoria, tipo, fecha, is_secret, nota, is_recurring, goal_id
         where: 'id = ?',
         whereArgs: [goal.id],
       );
-    } catch (e, _) {
+    } catch (e) {
       debugPrint('DB Error (updateGoal): $e');
       throw DatabaseException('Operación fallida en updateGoal', e);
     }
@@ -510,7 +510,7 @@ SELECT id, monto, categoria, tipo, fecha, is_secret, nota, is_recurring, goal_id
     try {
       final db = await DatabaseHelper.instance.database;
       return await db.delete('goals', where: 'id = ?', whereArgs: [id]);
-    } catch (e, _) {
+    } catch (e) {
       debugPrint('DB Error (deleteGoal): $e');
       throw DatabaseException('Operación fallida en deleteGoal', e);
     }
@@ -523,7 +523,7 @@ SELECT id, monto, categoria, tipo, fecha, is_secret, nota, is_recurring, goal_id
         'UPDATE goals SET saved_amount = ROUND(saved_amount + ?, 2) WHERE id = ?',
         [Money.round(amount), goalId],
       );
-    } catch (e, _) {
+    } catch (e) {
       debugPrint('DB Error (addToGoal): $e');
       throw DatabaseException('Operación fallida en addToGoal', e);
     }
@@ -563,7 +563,7 @@ SELECT id, monto, categoria, tipo, fecha, is_secret, nota, is_recurring, goal_id
         orderBy: 'date DESC',
       );
       return result.map((json) => model.Transaction.fromMap(json)).toList();
-    } catch (e, _) {
+    } catch (e) {
       debugPrint('DB Error (getTransactionsForDay): $e');
       throw DatabaseException('Operación fallida en getTransactionsForDay', e);
     }
@@ -587,7 +587,7 @@ SELECT id, monto, categoria, tipo, fecha, is_secret, nota, is_recurring, goal_id
         orderBy: 'date DESC',
       );
       return result.map((json) => model.Transaction.fromMap(json)).toList();
-    } catch (e, _) {
+    } catch (e) {
       debugPrint('DB Error (getTransactionsThisWeek): $e');
       throw DatabaseException(
         'Operación fallida en getTransactionsThisWeek',
@@ -600,7 +600,7 @@ SELECT id, monto, categoria, tipo, fecha, is_secret, nota, is_recurring, goal_id
     try {
       final db = await DatabaseHelper.instance.database;
       return await db.delete('transactions', where: 'id = ?', whereArgs: [id]);
-    } catch (e, _) {
+    } catch (e) {
       debugPrint('DB Error (deleteTransaction): $e');
       throw DatabaseException('Operación fallida en deleteTransaction', e);
     }
@@ -615,7 +615,7 @@ SELECT id, monto, categoria, tipo, fecha, is_secret, nota, is_recurring, goal_id
         where: 'id = ?',
         whereArgs: [mov.id],
       );
-    } catch (e, _) {
+    } catch (e) {
       debugPrint('DB Error (updateTransaction): $e');
       throw DatabaseException('Operación fallida en updateTransaction', e);
     }
@@ -630,7 +630,7 @@ SELECT id, monto, categoria, tipo, fecha, is_secret, nota, is_recurring, goal_id
         orderBy: 'date DESC',
       );
       return result.map((json) => model.Transaction.fromMap(json)).toList();
-    } catch (e, _) {
+    } catch (e) {
       debugPrint('DB Error (getSecretTransactions): $e');
       throw DatabaseException('Operación fallida en getSecretTransactions', e);
     }
@@ -645,7 +645,7 @@ SELECT id, monto, categoria, tipo, fecha, is_secret, nota, is_recurring, goal_id
         where: 'id = ?',
         whereArgs: [id],
       );
-    } catch (e, _) {
+    } catch (e) {
       debugPrint('DB Error (moveToVault): $e');
       throw DatabaseException('Operación fallida en moveToVault', e);
     }
@@ -660,7 +660,7 @@ SELECT id, monto, categoria, tipo, fecha, is_secret, nota, is_recurring, goal_id
         where: 'id = ?',
         whereArgs: [id],
       );
-    } catch (e, _) {
+    } catch (e) {
       debugPrint('DB Error (moveToNormal): $e');
       throw DatabaseException('Operación fallida en moveToNormal', e);
     }
@@ -680,7 +680,7 @@ SELECT id, monto, categoria, tipo, fecha, is_secret, nota, is_recurring, goal_id
         orderBy: 'date DESC',
       );
       return result.map((json) => model.Transaction.fromMap(json)).toList();
-    } catch (e, _) {
+    } catch (e) {
       debugPrint('DB Error (getTransactionsByType): $e');
       throw DatabaseException('Operación fallida en getTransactionsByType', e);
     }
@@ -706,7 +706,7 @@ SELECT id, monto, categoria, tipo, fecha, is_secret, nota, is_recurring, goal_id
         orderBy: 'date DESC',
       );
       return result.map((json) => model.Transaction.fromMap(json)).toList();
-    } catch (e, _) {
+    } catch (e) {
       debugPrint('DB Error (getTransactionsInMonth): $e');
       throw DatabaseException('Operación fallida en getTransactionsInMonth', e);
     }
@@ -788,7 +788,7 @@ SELECT id, monto, categoria, tipo, fecha, is_secret, nota, is_recurring, goal_id
           );
         }
       });
-    } catch (e, _) {
+    } catch (e) {
       debugPrint('DB Error (processRecurringTransactions): $e');
       throw DatabaseException(
         'Operación fallida en processRecurringTransactions',
@@ -865,7 +865,7 @@ SELECT id, monto, categoria, tipo, fecha, is_secret, nota, is_recurring, goal_id
         }
       });
       return counts;
-    } catch (e, _) {
+    } catch (e) {
       debugPrint('DB Error (restoreBackupData): $e');
       throw DatabaseException('Operación fallida en restoreBackupData', e);
     }
@@ -883,7 +883,7 @@ SELECT id, monto, categoria, tipo, fecha, is_secret, nota, is_recurring, goal_id
         whereArgs: [isSecret ? 1 : 0],
         orderBy: 'next_date ASC',
       );
-    } catch (e, _) {
+    } catch (e) {
       debugPrint('DB Error (getRecurringTransactions): $e');
       throw DatabaseException(
         'Operación fallida en getRecurringTransactions',
@@ -922,7 +922,7 @@ SELECT id, monto, categoria, tipo, fecha, is_secret, nota, is_recurring, goal_id
         where: 'id = ?',
         whereArgs: [id],
       );
-    } catch (e, _) {
+    } catch (e) {
       debugPrint('DB Error (updateRecurringAmount): $e');
       throw DatabaseException('Operación fallida en updateRecurringAmount', e);
     }
@@ -937,7 +937,7 @@ SELECT id, monto, categoria, tipo, fecha, is_secret, nota, is_recurring, goal_id
         where: 'id = ?',
         whereArgs: [id],
       );
-    } catch (e, _) {
+    } catch (e) {
       debugPrint('DB Error (deleteRecurringTransaction): $e');
       throw DatabaseException(
         'Operación fallida en deleteRecurringTransaction',
@@ -958,7 +958,7 @@ SELECT id, monto, categoria, tipo, fecha, is_secret, nota, is_recurring, goal_id
         orderBy: 'date DESC',
       );
       return result.map((json) => model.Transaction.fromMap(json)).toList();
-    } catch (e, _) {
+    } catch (e) {
       debugPrint('DB Error (searchTransactions): $e');
       throw DatabaseException('Operación fallida en searchTransactions', e);
     }
@@ -983,7 +983,7 @@ SELECT id, monto, categoria, tipo, fecha, is_secret, nota, is_recurring, goal_id
         orderBy: 'date DESC',
       );
       return result.map((json) => model.Transaction.fromMap(json)).toList();
-    } catch (e, _) {
+    } catch (e) {
       debugPrint('DB Error (searchTransactionsByType): $e');
       throw DatabaseException(
         'Operación fallida en searchTransactionsByType',
@@ -1022,7 +1022,7 @@ SELECT id, monto, categoria, tipo, fecha, is_secret, nota, is_recurring, goal_id
         [normalizedType, legacyType],
       );
       return result.map((row) => row['category'] as String).toList();
-    } catch (e, _) {
+    } catch (e) {
       debugPrint('DB Error (getCategoriasOrdenadas): $e');
       throw DatabaseException('Operación fallida en getCategoriasOrdenadas', e);
     }
@@ -1033,7 +1033,7 @@ SELECT id, monto, categoria, tipo, fecha, is_secret, nota, is_recurring, goal_id
     try {
       final db = await DatabaseHelper.instance.database;
       return await db.insert('debts', debt.toMap());
-    } catch (e, _) {
+    } catch (e) {
       debugPrint('DB Error (insertDebt): $e');
       throw DatabaseException('Operación fallida en insertDebt', e);
     }
@@ -1044,7 +1044,7 @@ SELECT id, monto, categoria, tipo, fecha, is_secret, nota, is_recurring, goal_id
       final db = await DatabaseHelper.instance.database;
       final result = await db.query('debts');
       return result.map((json) => Debt.fromMap(json)).toList();
-    } catch (e, _) {
+    } catch (e) {
       debugPrint('DB Error (getDebts): $e');
       throw DatabaseException('Operación fallida en getDebts', e);
     }
@@ -1059,7 +1059,7 @@ SELECT id, monto, categoria, tipo, fecha, is_secret, nota, is_recurring, goal_id
         where: 'id = ?',
         whereArgs: [debt.id],
       );
-    } catch (e, _) {
+    } catch (e) {
       debugPrint('DB Error (updateDebt): $e');
       throw DatabaseException('Operación fallida en updateDebt', e);
     }
@@ -1069,7 +1069,7 @@ SELECT id, monto, categoria, tipo, fecha, is_secret, nota, is_recurring, goal_id
     try {
       final db = await DatabaseHelper.instance.database;
       return await db.delete('debts', where: 'id = ?', whereArgs: [id]);
-    } catch (e, _) {
+    } catch (e) {
       debugPrint('DB Error (deleteDebt): $e');
       throw DatabaseException('Operación fallida en deleteDebt', e);
     }
@@ -1082,7 +1082,7 @@ SELECT id, monto, categoria, tipo, fecha, is_secret, nota, is_recurring, goal_id
         'UPDATE debts SET monto_pagado = ROUND(monto_pagado + ?, 2) WHERE id = ?',
         [Money.round(amount), debtId],
       );
-    } catch (e, _) {
+    } catch (e) {
       debugPrint('DB Error (payDebt): $e');
       throw DatabaseException('Operación fallida en payDebt', e);
     }

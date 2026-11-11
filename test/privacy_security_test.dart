@@ -150,6 +150,71 @@ void main() {
       expect(find.textContaining('30 s'), findsOneWidget);
       expect(security.isUnlocked, isFalse);
     });
+
+    testWidgets('con la app bloqueada, "atrás" no saca la pantalla de PIN', (
+      tester,
+    ) async {
+      security.lock();
+      final nav = GlobalKey<NavigatorState>();
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: [
+            ChangeNotifierProvider.value(value: AppLocaleController.instance),
+            ChangeNotifierProvider.value(value: AppState.instance),
+            ChangeNotifierProvider.value(value: SecurityService.instance),
+          ],
+          child: MaterialApp(
+            navigatorKey: nav,
+            home: const Scaffold(body: Text('datos privados')),
+          ),
+        ),
+      );
+      // Lo que hace main.dart al volver de segundo plano.
+      nav.currentState!.push(
+        MaterialPageRoute(builder: (_) => const PinScreen()),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('datos privados'), findsNothing);
+
+      await tester.binding.handlePopRoute(); // botón "atrás" de Android
+      await tester.pumpAndSettle();
+
+      expect(find.byType(PinScreen), findsOneWidget);
+      expect(find.text('datos privados'), findsNothing);
+      expect(security.isUnlocked, isFalse);
+    });
+
+    testWidgets('con la app abierta, "atrás" cancela el pedido de PIN', (
+      tester,
+    ) async {
+      // Ajustes pide el PIN actual antes de apagarlo: se puede arrepentir.
+      security.unlock();
+      final nav = GlobalKey<NavigatorState>();
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: [
+            ChangeNotifierProvider.value(value: AppLocaleController.instance),
+            ChangeNotifierProvider.value(value: AppState.instance),
+            ChangeNotifierProvider.value(value: SecurityService.instance),
+          ],
+          child: MaterialApp(
+            navigatorKey: nav,
+            home: const Scaffold(body: Text('ajustes')),
+          ),
+        ),
+      );
+      nav.currentState!.push(
+        MaterialPageRoute(builder: (_) => const PinScreen()),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+
+      expect(find.byType(PinScreen), findsNothing);
+      expect(find.text('ajustes'), findsOneWidget);
+      security.lock();
+    });
   });
 
   group('huella (D-035)', () {

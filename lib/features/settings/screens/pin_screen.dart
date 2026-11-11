@@ -2,6 +2,7 @@ import 'package:gastos_simple/core/i18n/app_locale_controller.dart';
 import 'package:gastos_simple/core/ui/app_spacing.dart';
 import 'package:provider/provider.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../../../services/security_service.dart';
 import '../../../core/ui/app_button.dart';
 import '../../../core/ui/app_colors.dart';
@@ -237,6 +238,27 @@ class _PinScreenState extends State<PinScreen> {
   Widget build(BuildContext context) {
     final l10n = context.watch<AppLocaleController>();
 
+    // Con la app bloqueada, el botón "atrás" de Android no puede cerrar esta
+    // pantalla: antes la sacaba y dejaba a la vista lo que había debajo, sin
+    // pedir PIN ni huella. Ahora "atrás" sale de la app.
+    return ListenableBuilder(
+      listenable: SecurityService.instance,
+      builder: (context, child) => PopScope(
+        canPop: !_blocksBack,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop) SystemNavigator.pop();
+        },
+        child: child!,
+      ),
+      child: _buildScreen(context, l10n),
+    );
+  }
+
+  /// La app está bloqueada y esta pantalla es la que la tapa.
+  bool get _blocksBack =>
+      _isAppLockPrompt && !SecurityService.instance.isUnlocked;
+
+  Widget _buildScreen(BuildContext context, AppLocaleController l10n) {
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(

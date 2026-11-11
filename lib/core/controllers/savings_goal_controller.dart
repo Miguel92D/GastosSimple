@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../features/goals/models/goal.dart';
+import '../utils/money.dart';
 import '../../features/goals/repositories/goal_repository.dart';
 
 class SavingsGoalController extends ChangeNotifier {
@@ -16,12 +17,16 @@ class SavingsGoalController extends ChangeNotifier {
   List<Goal> get goals => _goals;
   bool get isLoading => _isLoading;
 
-  double get totalSaved {
-    return _goals.fold(0.0, (sum, goal) => sum + goal.currentAmount);
-  }
+  // En centavos (D-005): 0,1 + 0,2 da 0,30 y una meta cumplida justa no
+  // queda "activa" por un resto de punto flotante.
+  double get totalSaved => Money.sum(_goals.map((g) => g.currentAmount));
 
   int get activeGoalsCount {
-    return _goals.where((g) => g.currentAmount < g.targetAmount).length;
+    return _goals
+        .where(
+          (g) => Money.toCents(g.currentAmount) < Money.toCents(g.targetAmount),
+        )
+        .length;
   }
 
   Future<void> loadGoals() async {
@@ -58,8 +63,8 @@ class SavingsGoalController extends ChangeNotifier {
   }
 
   double calculateMonthlySaving(Goal goal) {
-    final remainingAmount = goal.targetAmount - goal.currentAmount;
-    if (remainingAmount <= 0) return 0.0;
+    final remainingAmount = Money.round(goal.targetAmount - goal.currentAmount);
+    if (Money.toCents(remainingAmount) <= 0) return 0.0;
 
     final today = DateTime.now();
     final targetDate = goal.targetDate;

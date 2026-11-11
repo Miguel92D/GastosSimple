@@ -11,6 +11,24 @@ class CurrencyInputFormatter extends TextInputFormatter {
       return newValue;
     }
 
+    // Muchos teclados (teléfono en inglés, Samsung) solo traen la tecla "."
+    // para los decimales. Como los puntos de miles los pone este formateador,
+    // un "." recién tipeado solo puede querer decir "coma": antes se
+    // descartaba y no había forma de escribir centavos.
+    final cursor = newValue.selection.end;
+    final typedDot =
+        newValue.text.length == oldValue.text.length + 1 &&
+        cursor > 0 &&
+        cursor <= newValue.text.length &&
+        newValue.text[cursor - 1] == '.' &&
+        '.'.allMatches(newValue.text).length ==
+            '.'.allMatches(oldValue.text).length + 1;
+    if (typedDot) {
+      newValue = newValue.copyWith(
+        text: newValue.text.replaceRange(cursor - 1, cursor, ','),
+      );
+    }
+
     final bool isNegative = newValue.text.startsWith('-');
     String text = newValue.text;
     if (isNegative) {

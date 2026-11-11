@@ -348,6 +348,9 @@ class AppTranslations {
       'confirm_payment': 'Confirmar pago',
       'paid_label': 'Pagado',
       'delete_debt_title': '¿Eliminar deuda?',
+      'delete_goal_title': '¿Eliminar meta?',
+      'delete_goal_body':
+          'Se borra la meta "{name}" con lo que llevas ahorrado en ella. No se puede deshacer.',
       'choose_strategy': 'Elige estrategia',
       'avalanche_strategy': 'Avalancha (Mayor interés primero)',
       'snowball_strategy': 'Bola de nieve (Menor balance primero)',
@@ -761,6 +764,9 @@ class AppTranslations {
       'confirm_payment': 'Confirm payment',
       'paid_label': 'Paid',
       'delete_debt_title': 'Delete debt?',
+      'delete_goal_title': 'Delete goal?',
+      'delete_goal_body':
+          'The goal "{name}" and what you have saved in it will be deleted. This cannot be undone.',
       'choose_strategy': 'Choose strategy',
       'avalanche_strategy': 'Avalanche (Highest interest first)',
       'snowball_strategy': 'Snowball (Lowest balance first)',

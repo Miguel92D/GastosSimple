@@ -30,12 +30,21 @@ import 'features/settings/screens/consent_screen.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
-  FlutterError.onError = FirebaseCrashlytics.instance.recordFlutterFatalError;
-  PlatformDispatcher.instance.onError = (error, stack) {
-    FirebaseCrashlytics.instance.recordError(error, stack, fatal: true);
-    return true;
-  };
+  // Los reportes de fallos son opcionales: si Firebase no arranca, la app
+  // (que guarda todo en el teléfono) tiene que abrir igual. Antes un error
+  // acá dejaba la pantalla en blanco para siempre.
+  try {
+    await Firebase.initializeApp(
+      options: DefaultFirebaseOptions.currentPlatform,
+    );
+    FlutterError.onError = FirebaseCrashlytics.instance.recordFlutterFatalError;
+    PlatformDispatcher.instance.onError = (error, stack) {
+      FirebaseCrashlytics.instance.recordError(error, stack, fatal: true);
+      return true;
+    };
+  } catch (e) {
+    debugPrint('Firebase no arrancó: $e');
+  }
 
   await initializeDateFormatting('es', null);
   await initializeDateFormatting('en', null);
