@@ -92,8 +92,11 @@ class AppScaffold extends StatelessWidget {
                       ),
                     ),
                   if (floatingActionButton != null)
+                    // heightFactor: que mida lo que el botón. Sin esto ocupa
+                    // toda la pantalla y el aviso queda arriba del borde.
                     Align(
                       alignment: Alignment.bottomRight,
+                      heightFactor: 1,
                       child: floatingActionButton!,
                     ),
                 ],

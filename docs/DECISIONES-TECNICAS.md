@@ -3,7 +3,7 @@
 > Cosas ya decididas. **Este documento manda sobre todos los demás.**
 > Una decisión solo se cambia con una nueva entrada (D-0xx) que diga cuál reemplaza.
 
-Última revisión: 2026-12-22 (Reto 365, D-039).
+Última revisión: 2026-12-22 (Crashlytics, D-040).
 
 ---
 
@@ -257,3 +257,15 @@ Pedido y aprobado por Miguel. Rama `feature/reto-365`. Código en `lib/features/
 - **Diseño:** la barra usa `progressGradient` por pedido de Miguel (excepción a D-033), como `AppProgressBar.gradient`. Módulo nuevo `AppChallengeSquare`.
 - Tests: `savings_challenge_test`, `challenge_flow_test`, `challenge_screen_test` y `db_upgrade_test`.
 - **Falta:** probar en el teléfono y publicar con número de versión nuevo.
+
+### D-040 — Los 5 fallos de Crashlytics (2026-12-22)
+Revisados con los mails de aviso (resumen recortado) y el código.
+| Issue | Versiones | Qué es | Estado |
+|---|---|---|---|
+| `144afef5` Floating SnackBar | 1.1.4, 1.1.10 | El aviso quedaba arriba del borde. P-22 lo arregló solo en pantallas sin botones; seguía en las que tienen + (Inicio, Deudas, Metas, Bóveda) | Arreglado ahora |
+| `faab73ef` compras | 1.1.8 | `ProxyBillingActivity`, de Google (P-03). Mirado el código de Billing 9.1.0: sigue sin controlar que falte la pantalla de pago | No se puede arreglar desde la app |
+| `152079d5` TypeToken | 1.1.5 | R8 rompía Gson en los recordatorios (P-25) | Arreglado en la 1.1.12 (`a0f499d`) |
+| `babbf348` Glance | 1.1.0 | Widget viejo de pantalla de inicio (`home_widget`), sacado en `3956ce8` | Ya no existe ese código |
+- **Avisos:** en `AppScaffold`, el `Align` del botón lleva `heightFactor: 1`; sin eso ocupaba toda la pantalla. Test: `test/snackbar_test.dart`, con las cinco combinaciones de botones.
+- **"Movimiento borrado · Deshacer"** lleva `persist: false`: en este Flutter un aviso con botón queda fijo si no se dice, y no respetaba sus 5 segundos.
+- **Crashlytics apagado en modo desarrollo** (`AppState._setCrashlytics`). El error "Floating SnackBar" Flutter solo lo lanza en desarrollo: esas 84 fallas no vinieron de la versión de la tienda. En la tienda el aviso simplemente no se veía.

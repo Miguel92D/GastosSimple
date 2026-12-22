@@ -52,6 +52,7 @@ class TransactionHistoryList extends StatelessWidget {
         SnackBar(
           content: Text(l10n.text('movement_deleted')),
           duration: const Duration(seconds: 5),
+          persist: false, // con botón, Flutter lo deja fijo si no se dice
           action: SnackBarAction(
             label: l10n.text('undo'),
             onPressed: () async {

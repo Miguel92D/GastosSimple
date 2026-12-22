@@ -1,5 +1,5 @@
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class AppState extends ChangeNotifier {
@@ -49,7 +49,10 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  static Future<void> _setCrashlytics(bool enabled) async {
+  static Future<void> _setCrashlytics(bool accepted) async {
+    // En modo desarrollo nunca: esos errores no son de usuarios y llenan la
+    // consola de avisos (D-040).
+    final enabled = accepted && !kDebugMode;
     try {
       final crashlytics = FirebaseCrashlytics.instance;
       await crashlytics.setCrashlyticsCollectionEnabled(enabled);
