@@ -256,7 +256,8 @@ Pedido y aprobado por Miguel. Rama `feature/reto-365`. Código en `lib/features/
 - **Deshacer:** un solo paso, mientras la app siga abierta.
 - **Diseño:** la barra usa `progressGradient` por pedido de Miguel (excepción a D-033), como `AppProgressBar.gradient`. Módulo nuevo `AppChallengeSquare`.
 - Tests: `savings_challenge_test`, `challenge_flow_test`, `challenge_screen_test` y `db_upgrade_test`.
-- **Falta:** probar en el teléfono y publicar con número de versión nuevo.
+- Hecho el 2026-12-22: versión **1.1.14 (20)**, tag `v1.1.14+20` en el commit `5166185` (el que se compiló; trae también D-038 y D-040). `flutter analyze` limpio y 281 tests pasan. AAB firmado con la llave de subida nueva (SHA-1 `14:14:F0:8F…20:7F`), sha256 `466124f4…298782`, en `build/app/outputs/bundle/release/app-release.aab`.
+- **Falta:** probar en el teléfono y subir a Play.
 
 ### D-040 — Los 5 fallos de Crashlytics (2026-12-22)
 Revisados con los mails de aviso (resumen recortado) y el código.
