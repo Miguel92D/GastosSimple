@@ -39,8 +39,8 @@ android {
         applicationId "com.migueld.gastossimple"
         minSdkVersion flutter.minSdkVersion
         targetSdk 36
-        versionCode 19
-        versionName "1.1.13"
+        versionCode 20
+        versionName "1.1.14"
     }
 
     signingConfigs {
