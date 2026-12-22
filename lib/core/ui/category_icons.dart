@@ -29,6 +29,7 @@ class CategoryIcons {
     'cat_investment': Icons.trending_up_rounded,
     'cat_sale': Icons.sell_rounded,
     'cat_bonus': Icons.redeem_rounded,
+    'cat_savings': Icons.savings_rounded,
   };
 
   /// Nombres guardados (sin tildes, en minúscula) → clave `cat_*`.
@@ -69,6 +70,9 @@ class CategoryIcons {
     'bono': 'cat_bonus',
     'bonos': 'cat_bonus',
     'bonus': 'cat_bonus',
+    'ahorro': 'cat_savings',
+    'ahorros': 'cat_savings',
+    'savings': 'cat_savings',
   };
 
   static IconData of(String category) {

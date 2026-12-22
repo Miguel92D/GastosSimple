@@ -9,11 +9,12 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gastos_simple/core/utils/money.dart';
 import 'package:gastos_simple/database/database_helper.dart';
+import 'package:gastos_simple/features/challenge/models/savings_challenge.dart';
 import 'package:gastos_simple/features/transactions/models/transaction.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqflite_common_ffi/sqflite_ffi.dart' hide Transaction;
 
-const _versionActual = 16;
+const _versionActual = 17;
 
 /// Columnas de `recurring_transactions` que agregó cada versión.
 const _columnasPagosFijos = {
@@ -284,6 +285,24 @@ void main() {
           (await h.getRecurringTransactions(isSecret: true)).single['category'],
           'Gimnasio',
         );
+
+        // Reto 365 (base 17).
+        await h.markChallengeSquare(
+          SavingsChallenge(startDate: DateTime(2026, 12, 22)),
+          365,
+          DateTime(2026, 12, 22),
+          savings: [
+            Transaction(
+              amount: 36500,
+              category: 'Ahorro',
+              type: Transaction.typeSavings,
+              date: DateTime(2026, 12, 22),
+              challengeSquare: 365,
+            ),
+          ],
+        );
+        expect((await h.getChallenge())!.doneCount, 1);
+        expect(await h.unmarkChallengeSquare(365), hasLength(1));
       });
 
       test(
@@ -304,7 +323,7 @@ void main() {
     });
   }
 
-  test('base de hoy marcada como 12: repetir 13–16 no rompe nada', () async {
+  test('base de hoy marcada como 12: repetir 13–17 no rompe nada', () async {
     final path = await _baseDeLa118(16);
     await _abrirConLaAppDeHoy(path);
     final antes = await _loQueVeElUsuario();
@@ -317,9 +336,9 @@ void main() {
     }
   });
 
-  test('una base más nueva (17) se abre sin borrar nada', () async {
+  test('una base más nueva (18) se abre sin borrar nada', () async {
     final path = await _baseDeLa118(16);
-    await _marcarVersion(path, 17);
+    await _marcarVersion(path, 18);
 
     await _abrirConLaAppDeHoy(path);
 

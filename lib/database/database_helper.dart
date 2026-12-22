@@ -5,6 +5,7 @@ import '../features/transactions/models/transaction.dart' as model;
 import '../core/error/exceptions.dart';
 import '../features/goals/models/goal.dart';
 import '../features/debts/models/debt.dart';
+import '../features/challenge/models/savings_challenge.dart';
 import '../core/utils/recurrence_schedule.dart';
 import '../core/utils/backup_merge.dart';
 import '../core/utils/installment_plan.dart';
@@ -39,7 +40,7 @@ class DatabaseHelper {
 
     return await openDatabase(
       path,
-      version: 16, // 14: cuotas · 15: total del plan · 16: montos a centavos
+      version: 17, // 15: total del plan · 16: montos a centavos · 17: Reto 365
       onCreate: _createDB,
       onUpgrade: _upgradeDB,
       onOpen: _repairOnOpen,
@@ -77,7 +78,8 @@ CREATE TABLE transactions (
   note TEXT,
   is_recurring INTEGER DEFAULT 0,
   goal_id INTEGER,
-  goal_amount REAL
+  goal_amount REAL,
+  challenge_square INTEGER
 )
 ''');
 
@@ -124,7 +126,29 @@ CREATE TABLE debts (
   cuotas_pagadas INTEGER
 )
 ''');
+
+    for (final sql in _challengeTables) {
+      await db.execute(sql);
+    }
   }
+
+  /// Reto 365 (D-039): los ajustes (una sola fila) y los cuadritos tachados
+  /// con su fecha.
+  static const _challengeTables = [
+    '''
+CREATE TABLE IF NOT EXISTS challenge (
+  id INTEGER PRIMARY KEY CHECK (id = 1),
+  scale INTEGER NOT NULL,
+  start_date TEXT NOT NULL
+)
+''',
+    '''
+CREATE TABLE IF NOT EXISTS challenge_marks (
+  square INTEGER PRIMARY KEY,
+  date TEXT NOT NULL
+)
+''',
+  ];
 
   Future _upgradeDB(Database db, int oldVersion, int newVersion) async {
     if (oldVersion < 2) {
@@ -289,6 +313,15 @@ SELECT id, monto, categoria, tipo, fecha, is_secret, nota, is_recurring, goal_id
         'UPDATE debts SET monto_total = ROUND(monto_total, 2), monto_pagado = ROUND(monto_pagado, 2), pago_minimo = ROUND(pago_minimo, 2)',
         'UPDATE recurring_transactions SET amount = ROUND(amount, 2), installments_total_amount = ROUND(installments_total_amount, 2)',
       ]) {
+        await _tryExecute(db, sql);
+      }
+    }
+    if (oldVersion < 17) {
+      await _tryExecute(
+        db,
+        'ALTER TABLE transactions ADD COLUMN challenge_square INTEGER',
+      );
+      for (final sql in _challengeTables) {
         await _tryExecute(db, sql);
       }
     }
@@ -666,13 +699,18 @@ SELECT id, monto, categoria, tipo, fecha, is_secret, nota, is_recurring, goal_id
     }
   }
 
+  /// Cómo se escribía cada tipo en filas viejas.
+  static const _legacyTypes = {
+    model.Transaction.typeIncome: 'income',
+    model.Transaction.typeExpense: 'expense',
+    model.Transaction.typeSavings: 'savings',
+  };
+
   Future<List<model.Transaction>> getTransactionsByType(String type) async {
     try {
       final db = await DatabaseHelper.instance.database;
       final normalizedType = model.Transaction.normalizeType(type);
-      final legacyType = normalizedType == model.Transaction.typeIncome
-          ? 'income'
-          : 'expense';
+      final legacyType = _legacyTypes[normalizedType];
       final result = await db.query(
         'transactions',
         where: 'type IN (?, ?) AND is_secret = 0',
@@ -801,8 +839,10 @@ SELECT id, monto, categoria, tipo, fecha, is_secret, nota, is_recurring, goal_id
   /// una restauración a medias. Recibe filas con nombres de columna de la DB.
   /// Devuelve cuántas filas se restauraron por tabla.
   Future<Map<String, int>> restoreBackupData(
-    Map<String, List<Map<String, Object?>>> rowsByTable,
-  ) async {
+    Map<String, List<Map<String, Object?>>> rowsByTable, {
+    Map<String, Object?>? challenge,
+    Map<int, String> challengeMarks = const {},
+  }) async {
     try {
       final db = await DatabaseHelper.instance.database;
       final counts = <String, int>{};
@@ -863,11 +903,139 @@ SELECT id, monto, categoria, tipo, fecha, is_secret, nota, is_recurring, goal_id
           }
           counts[table] = count;
         }
+        await _restoreChallenge(txn, challenge, challengeMarks);
       });
       return counts;
     } catch (e) {
       debugPrint('DB Error (restoreBackupData): $e');
       throw DatabaseException('Operación fallida en restoreBackupData', e);
+    }
+  }
+
+  /// El reto del respaldo se suma al del teléfono sin pisarlo: los ajustes
+  /// solo entran si acá no hay nada tachado, y un cuadrito ya tachado
+  /// conserva su fecha.
+  Future<void> _restoreChallenge(
+    Transaction txn,
+    Map<String, Object?>? challenge,
+    Map<int, String> marks,
+  ) async {
+    if (challenge == null) return;
+    final started = (await txn.query('challenge_marks', limit: 1)).isNotEmpty;
+    await txn.insert(
+      'challenge',
+      {...challenge, 'id': 1},
+      conflictAlgorithm: started
+          ? ConflictAlgorithm.ignore
+          : ConflictAlgorithm.replace,
+    );
+    for (final e in marks.entries) {
+      await txn.insert('challenge_marks', {
+        'square': e.key,
+        'date': e.value,
+      }, conflictAlgorithm: ConflictAlgorithm.ignore);
+    }
+  }
+
+  // Reto 365 (D-039)
+
+  /// Lo guardado del reto, o null si todavía no se empezó.
+  Future<SavingsChallenge?> getChallenge() async {
+    try {
+      final db = await DatabaseHelper.instance.database;
+      final config = await db.query('challenge');
+      if (config.isEmpty) return null;
+      final marks = await db.query('challenge_marks', orderBy: 'square');
+      return SavingsChallenge(
+        scale: config.first['scale'] as int,
+        startDate: DateTime.parse(config.first['start_date'] as String),
+        marks: {
+          for (final m in marks)
+            m['square'] as int: DateTime.parse(m['date'] as String),
+        },
+      );
+    } catch (e) {
+      debugPrint('DB Error (getChallenge): $e');
+      throw DatabaseException('Operación fallida en getChallenge', e);
+    }
+  }
+
+  /// Guarda escala y fecha de inicio. Los tachados no se tocan.
+  Future<void> saveChallengeSettings(int scale, DateTime startDate) async {
+    try {
+      final db = await DatabaseHelper.instance.database;
+      await _writeChallengeSettings(db, scale, startDate);
+    } catch (e) {
+      debugPrint('DB Error (saveChallengeSettings): $e');
+      throw DatabaseException('Operación fallida en saveChallengeSettings', e);
+    }
+  }
+
+  Future<void> _writeChallengeSettings(
+    DatabaseExecutor db,
+    int scale,
+    DateTime startDate,
+  ) => db.insert('challenge', {
+    'id': 1,
+    'scale': scale,
+    'start_date': startDate.toIso8601String(),
+  }, conflictAlgorithm: ConflictAlgorithm.replace);
+
+  /// Tacha [square] y, si hay, anota sus ahorros: las dos cosas o ninguna.
+  /// Guarda también los ajustes de [challenge], porque el primer tachado es
+  /// lo que empieza el reto.
+  Future<void> markChallengeSquare(
+    SavingsChallenge challenge,
+    int square,
+    DateTime date, {
+    List<model.Transaction> savings = const [],
+  }) async {
+    try {
+      final db = await DatabaseHelper.instance.database;
+      await db.transaction((txn) async {
+        await _writeChallengeSettings(
+          txn,
+          challenge.scale,
+          challenge.startDate,
+        );
+        await txn.insert('challenge_marks', {
+          'square': square,
+          'date': date.toIso8601String(),
+        }, conflictAlgorithm: ConflictAlgorithm.replace);
+        for (final t in savings) {
+          await txn.insert('transactions', t.toMap());
+        }
+      });
+    } catch (e) {
+      debugPrint('DB Error (markChallengeSquare): $e');
+      throw DatabaseException('Operación fallida en markChallengeSquare', e);
+    }
+  }
+
+  /// Destacha [square] y borra los ahorros que había anotado. Los devuelve
+  /// para poder deshacer.
+  Future<List<model.Transaction>> unmarkChallengeSquare(int square) async {
+    try {
+      final db = await DatabaseHelper.instance.database;
+      return await db.transaction((txn) async {
+        const where = 'challenge_square = ? AND type = ?';
+        final args = [square, model.Transaction.typeSavings];
+        final rows = await txn.query(
+          'transactions',
+          where: where,
+          whereArgs: args,
+        );
+        await txn.delete('transactions', where: where, whereArgs: args);
+        await txn.delete(
+          'challenge_marks',
+          where: 'square = ?',
+          whereArgs: [square],
+        );
+        return rows.map(model.Transaction.fromMap).toList();
+      });
+    } catch (e) {
+      debugPrint('DB Error (unmarkChallengeSquare): $e');
+      throw DatabaseException('Operación fallida en unmarkChallengeSquare', e);
     }
   }
 
@@ -972,9 +1140,7 @@ SELECT id, monto, categoria, tipo, fecha, is_secret, nota, is_recurring, goal_id
       final db = await DatabaseHelper.instance.database;
       final search = '%$query%';
       final normalizedType = model.Transaction.normalizeType(type);
-      final legacyType = normalizedType == model.Transaction.typeIncome
-          ? 'income'
-          : 'expense';
+      final legacyType = _legacyTypes[normalizedType];
       final result = await db.query(
         'transactions',
         where:
@@ -1013,9 +1179,7 @@ SELECT id, monto, categoria, tipo, fecha, is_secret, nota, is_recurring, goal_id
     try {
       final db = await DatabaseHelper.instance.database;
       final normalizedType = model.Transaction.normalizeType(type);
-      final legacyType = normalizedType == model.Transaction.typeIncome
-          ? 'income'
-          : 'expense';
+      final legacyType = _legacyTypes[normalizedType];
       final result = await db.rawQuery(
         // Sin is_secret = 0 la Bóveda influía en el orden de categorías.
         'SELECT category, COUNT(*) as count FROM transactions WHERE type IN (?, ?) AND is_secret = 0 GROUP BY category ORDER BY count DESC',

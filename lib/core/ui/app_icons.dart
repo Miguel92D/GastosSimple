@@ -17,6 +17,7 @@ class AppIcons {
   static const IconData settings = Icons.settings_rounded;
   static const IconData stats = Icons.analytics_rounded;
   static const IconData goals = Icons.savings_rounded;
+  static const IconData challenge = Icons.flag_rounded;
   static const IconData vault = Icons.lock_rounded;
   static const IconData vaultLeave = Icons.lock_open_rounded;
   static const IconData pro = Icons.workspace_premium_rounded;
@@ -56,6 +57,7 @@ class AppIcons {
   static const IconData share = Icons.ios_share_rounded;
   static const IconData backspace = Icons.backspace_rounded;
   static const IconData stopRepeat = Icons.event_busy_rounded;
+  static const IconData undo = Icons.undo_rounded;
   static const IconData restore = Icons.restore_rounded;
   static const IconData openOutside = Icons.open_in_new_rounded;
   static const IconData next = Icons.chevron_right_rounded;

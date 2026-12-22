@@ -19,6 +19,12 @@ class NotificationService {
   static const int _reminderId = 100;
   static const int defaultHour = 20;
 
+  // Reto 365 (D-039): un aviso por día de la semana, ids 101 (lunes) a 107.
+  static const _challengeEnabledKey = 'challenge_reminder_enabled';
+  static const _challengeTimeKey = 'challenge_reminder_time';
+  static const int _challengeBaseId = 100;
+  static const int challengeDefaultHour = 21;
+
   Future<void> init() async {
     tz.initializeTimeZones();
     _configureLocalTimeZone();
@@ -75,28 +81,115 @@ class NotificationService {
         await _notifications.cancel(_reminderId);
         return;
       }
-      await _scheduleWithFallback(settings.hour, settings.minute);
+      final l10n = AppLocaleController.instance;
+      await _scheduleWithFallback(
+        id: _reminderId,
+        title: l10n.text('reminder_notification_title'),
+        body: l10n.text('reminder_notification_body'),
+        date: _nextInstanceOfTime(settings.hour, settings.minute),
+        repeat: DateTimeComponents.time,
+      );
     } on PlatformException catch (e) {
       debugPrint('No se pudo programar el recordatorio: $e');
     }
   }
 
-  Future<void> _scheduleWithFallback(int hour, int minute) async {
+  /// Recordatorio del Reto. La librería ignora la fecha de un aviso diario
+  /// (sonaría hoy aunque ya se haya guardado): por eso son siete semanales
+  /// y se saltea el de hoy. Al volver a abrir la app se repone.
+  Future<void> scheduleChallengeReminder({
+    required bool savedToday,
+    required bool finished,
+  }) async {
+    final settings = await getChallengeReminder();
+    if (!settings.enabled) return; // ya se cancelaron al apagarlo
+    final l10n = AppLocaleController.instance;
+    final now = tz.TZDateTime.now(tz.local);
+    final first = _nextInstanceOfTime(settings.hour, settings.minute);
     try {
-      await _scheduleDailyReminderAt(
-        hour,
-        minute,
-        AndroidScheduleMode.exactAllowWhileIdle,
-      );
+      for (var i = 0; i < DateTime.daysPerWeek; i++) {
+        final date = tz.TZDateTime(
+          tz.local,
+          first.year,
+          first.month,
+          first.day + i,
+          settings.hour,
+          settings.minute,
+        );
+        final id = _challengeBaseId + date.weekday;
+        final isToday =
+            date.year == now.year &&
+            date.month == now.month &&
+            date.day == now.day;
+        if (finished || (savedToday && isToday)) {
+          await _notifications.cancel(id);
+          continue;
+        }
+        await _scheduleWithFallback(
+          id: id,
+          title: l10n.text('challenge_notification_title'),
+          body: l10n.text('challenge_notification_body'),
+          date: date,
+          repeat: DateTimeComponents.dayOfWeekAndTime,
+        );
+      }
+    } on PlatformException catch (e) {
+      debugPrint('No se pudo programar el recordatorio del reto: $e');
+    }
+  }
+
+  Future<({bool enabled, int hour, int minute})> getChallengeReminder() async {
+    final prefs = await SharedPreferences.getInstance();
+    final time = _parseTime(
+      prefs.getString(_challengeTimeKey),
+      challengeDefaultHour,
+    );
+    return (
+      enabled: prefs.getBool(_challengeEnabledKey) ?? false,
+      hour: time.hour,
+      minute: time.minute,
+    );
+  }
+
+  /// Igual que [setReminderEnabled]. Quien llama reprograma después con
+  /// [scheduleChallengeReminder].
+  Future<bool> setChallengeReminderEnabled(bool enabled) async {
+    if (enabled && !await _requestPermission()) return false;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_challengeEnabledKey, enabled);
+    if (!enabled) {
+      try {
+        for (var d = 1; d <= DateTime.daysPerWeek; d++) {
+          await _notifications.cancel(_challengeBaseId + d);
+        }
+      } on PlatformException catch (e) {
+        debugPrint('No se pudo cancelar el recordatorio del reto: $e');
+      }
+    }
+    return true;
+  }
+
+  Future<void> setChallengeReminderTime(int hour, int minute) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_challengeTimeKey, _formatTime(hour, minute));
+  }
+
+  Future<void> _scheduleWithFallback({
+    required int id,
+    required String title,
+    required String body,
+    required tz.TZDateTime date,
+    required DateTimeComponents repeat,
+  }) async {
+    Future<void> schedule(AndroidScheduleMode mode) =>
+        _schedule(id, title, body, date, repeat, mode);
+    try {
+      await schedule(AndroidScheduleMode.exactAllowWhileIdle);
     } on PlatformException {
       // Android 12+ puede denegar alarmas exactas (SCHEDULE_EXACT_ALARM).
       // Un recordatorio diario no necesita precisión de segundos: caemos
       // a modo inexacto antes que perder la notificación.
-      await _scheduleDailyReminderAt(
-        hour,
-        minute,
-        AndroidScheduleMode.inexactAllowWhileIdle,
-      );
+      await schedule(AndroidScheduleMode.inexactAllowWhileIdle);
     }
   }
 
@@ -104,16 +197,21 @@ class NotificationService {
     SharedPreferences prefs,
   ) {
     final enabled = prefs.getBool(_enabledKey) ?? true;
-    var hour = defaultHour;
-    var minute = 0;
-    final timeStr = prefs.getString(_timeKey);
-    if (timeStr != null) {
-      final parts = timeStr.split(':');
-      hour = int.tryParse(parts[0]) ?? defaultHour;
-      minute = parts.length > 1 ? (int.tryParse(parts[1]) ?? 0) : 0;
-    }
-    return (enabled: enabled, hour: hour, minute: minute);
+    final time = _parseTime(prefs.getString(_timeKey), defaultHour);
+    return (enabled: enabled, hour: time.hour, minute: time.minute);
   }
+
+  /// Hora guardada como HH:mm.
+  ({int hour, int minute}) _parseTime(String? value, int defaultHour) {
+    final parts = value?.split(':') ?? const [];
+    return (
+      hour: parts.isEmpty ? defaultHour : int.tryParse(parts[0]) ?? defaultHour,
+      minute: parts.length > 1 ? (int.tryParse(parts[1]) ?? 0) : 0,
+    );
+  }
+
+  String _formatTime(int hour, int minute) =>
+      '${hour.toString().padLeft(2, '0')}:${minute.toString().padLeft(2, '0')}';
 
   /// Configuración actual del recordatorio (para la pantalla de Ajustes).
   Future<({bool enabled, int hour, int minute})> getReminderSettings() async {
@@ -124,46 +222,47 @@ class NotificationService {
   /// notificaciones (Android 13+); si el usuario lo niega devuelve false y
   /// no lo activa, para que el interruptor no mienta.
   Future<bool> setReminderEnabled(bool enabled) async {
-    if (enabled) {
-      bool? granted;
-      try {
-        granted = await _notifications
-            .resolvePlatformSpecificImplementation<
-              AndroidFlutterLocalNotificationsPlugin
-            >()
-            ?.requestNotificationsPermission();
-      } on PlatformException {
-        // "Ya hay un pedido de permiso en curso": no se activa.
-        granted = false;
-      }
-      if (granted == false) return false;
-    }
+    if (enabled && !await _requestPermission()) return false;
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool(_enabledKey, enabled);
     await scheduleDailyReminder();
     return true;
   }
 
+  /// false si el usuario negó los avisos.
+  Future<bool> _requestPermission() async {
+    try {
+      final granted = await _notifications
+          .resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin
+          >()
+          ?.requestNotificationsPermission();
+      return granted != false;
+    } on PlatformException {
+      // "Ya hay un pedido de permiso en curso": no se activa.
+      return false;
+    }
+  }
+
   Future<void> setReminderTime(int hour, int minute) async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(
-      _timeKey,
-      '${hour.toString().padLeft(2, '0')}:${minute.toString().padLeft(2, '0')}',
-    );
+    await prefs.setString(_timeKey, _formatTime(hour, minute));
     await scheduleDailyReminder();
   }
 
-  Future<void> _scheduleDailyReminderAt(
-    int hour,
-    int minute,
+  Future<void> _schedule(
+    int id,
+    String title,
+    String body,
+    tz.TZDateTime date,
+    DateTimeComponents repeat,
     AndroidScheduleMode scheduleMode,
   ) async {
-    final l10n = AppLocaleController.instance;
     await _notifications.zonedSchedule(
-      _reminderId,
-      l10n.text('reminder_notification_title'),
-      l10n.text('reminder_notification_body'),
-      _nextInstanceOfTime(hour, minute),
+      id,
+      title,
+      body,
+      date,
       const NotificationDetails(
         android: AndroidNotificationDetails(
           'daily_reminder',
@@ -177,7 +276,7 @@ class NotificationService {
       androidScheduleMode: scheduleMode,
       uiLocalNotificationDateInterpretation:
           UILocalNotificationDateInterpretation.absoluteTime,
-      matchDateTimeComponents: DateTimeComponents.time,
+      matchDateTimeComponents: repeat,
     );
   }
 

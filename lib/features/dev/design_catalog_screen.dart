@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/ui/app_colors.dart';
+import '../../core/ui/app_gradients.dart';
 import '../../core/ui/app_icons.dart';
 import '../../core/ui/app_spacing.dart';
 import '../../core/ui/app_text_styles.dart';
@@ -9,6 +10,7 @@ import '../../core/ui/glass_card.dart';
 import '../../core/ui/layout/app_scaffold.dart';
 import '../../core/ui/widgets/app_action_button.dart';
 import '../../core/ui/widgets/app_amount.dart';
+import '../../core/ui/widgets/app_challenge_square.dart';
 import '../../core/ui/widgets/app_empty_state.dart';
 import '../../core/ui/widgets/app_icon_box.dart';
 import '../../core/ui/widgets/app_list_row.dart';
@@ -210,6 +212,36 @@ class _DesignCatalogScreenState extends State<DesignCatalogScreen> {
           const AppProgressBar(value: 0.6),
           const SizedBox(height: AppSpacing.sm),
           const AppProgressBar(value: 0.3, color: AppColors.orange),
+          const SizedBox(height: AppSpacing.sm),
+          AppProgressBar.gradient(
+            value: 0.8,
+            gradient: AppGradients.progressGradient,
+          ),
+
+          const AppSectionTitle('Cuadritos del Reto'),
+          const Row(
+            children: [
+              Expanded(
+                child: AppChallengeSquare(
+                  number: 365,
+                  amount: r'$ 36.500',
+                  done: true,
+                ),
+              ),
+              SizedBox(width: AppSpacing.sm),
+              Expanded(
+                child: AppChallengeSquare(
+                  number: 2,
+                  amount: r'$ 200',
+                  today: true,
+                ),
+              ),
+              SizedBox(width: AppSpacing.sm),
+              Expanded(
+                child: AppChallengeSquare(number: 3, amount: r'$ 300'),
+              ),
+            ],
+          ),
 
           const AppSectionTitle('Campo de texto'),
           GlassInput(controller: _input, label: 'Nombre', icon: AppIcons.name),

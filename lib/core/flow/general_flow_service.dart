@@ -98,6 +98,11 @@ class GeneralFlowService {
     NavigationService.navigate("/recurring");
   }
 
+  static void openChallenge() {
+    SecurityService.instance.lockVault();
+    NavigationService.navigate("/challenge");
+  }
+
   static void openMonthlyAnalysis() {
     SecurityService.instance.lockVault();
     NavigationService.navigate("/monthly_analysis");

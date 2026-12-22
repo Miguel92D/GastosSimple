@@ -71,12 +71,22 @@ class MonthlyFinanceService {
         .fold<double>(0, (sum, transaction) => Money.round(sum + transaction.amount));
   }
 
-  /// Ingresos − gastos, en centavos (D-005): 0,30 − 0,10 da 0,20 y no
+  /// Lo apartado con el Reto 365 (D-039): no es gasto, pero ya no está
+  /// disponible.
+  static double calculateSavings(List<Transaction> transactions) {
+    return Money.sum(
+      transactions.where((t) => t.isSavings).map((t) => t.amount),
+    );
+  }
+
+  /// Ingresos − gastos − ahorros, en centavos (D-005): 0,30 − 0,10 da 0,20 y no
   /// 0,19999… Es la misma cuenta para el inicio, la carga rápida y
   /// Movimientos, así los saldos cuadran entre pantallas.
   static double calculateBalance(List<Transaction> transactions) {
     return Money.round(
-      calculateIncome(transactions) - calculateExpenses(transactions),
+      calculateIncome(transactions) -
+          calculateExpenses(transactions) -
+          calculateSavings(transactions),
     );
   }
 
@@ -119,7 +129,7 @@ class MonthlyFinanceService {
     return MonthlyAnalysisData(
       income: income,
       expenses: expenses,
-      balance: Money.round(income - expenses),
+      balance: calculateBalance(currentMonthTransactions),
       previousMonthExpenses: previousMonthExpenses,
       expenseDifference: expenseDifference,
       improvedVsPreviousMonth: expenseDifference <= 0,

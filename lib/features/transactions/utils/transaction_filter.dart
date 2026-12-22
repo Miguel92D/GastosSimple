@@ -1,6 +1,6 @@
 import '../models/transaction.dart';
 
-enum TypeFilter { all, expense, income }
+enum TypeFilter { all, expense, income, savings }
 
 enum PeriodFilter { all, thisMonth, lastMonth, last3Months, specificMonth }
 
@@ -60,6 +60,7 @@ class TransactionFilter {
     return items.where((t) {
       if (type == TypeFilter.expense && !t.isExpense) return false;
       if (type == TypeFilter.income && !t.isIncome) return false;
+      if (type == TypeFilter.savings && !t.isSavings) return false;
       if (categories.isNotEmpty && !categories.contains(t.category)) {
         return false;
       }

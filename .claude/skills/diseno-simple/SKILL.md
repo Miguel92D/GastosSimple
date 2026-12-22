@@ -143,7 +143,8 @@ Todos en `lib/core/ui/` (los widgets en `lib/core/ui/widgets/`).
 | `AppSectionTitle` | Título de sección en MAYÚSCULAS gris; `trailing` para `ProBadge` | 16 arriba, 8 abajo |
 | `AppSegmented` | Selector de opciones (Día/Mes, Ingreso/Gasto); color por opción | Opción 20×10, radio `sm`, 13/w800 |
 | `AppPill` | Pill: informativa, elegida o sin elegir; con ícono | Alto 32, zona táctil 48 |
-| `AppProgressBar` | Barra de progreso, color liso (lo elige la pantalla), animada | Alto 8 |
+| `AppProgressBar` | Barra de progreso, color liso (lo elige la pantalla), animada. `.gradient`: con degradado, solo el Reto (D-039) | Alto 8 |
+| `AppChallengeSquare` | Cuadrito del Reto 365: tachado violeta, el de hoy con borde y brillo. Nunca verde, rojo ni dorado | Alto 56, ancho 44 o más |
 | `AppEmptyState` | "No hay nada": ícono gris 64, texto, subtítulo y botón opcionales | — |
 | `AppSheet.show` | Panel de abajo: fondo `darkBackground`, radio `xl`, rayita, fondo oscurecido 75%, sube con el teclado. `AppSheetTitle` (18) y `AppSheetOption` (ícono + texto) | — |
 | `GlassInput` | Campo de texto (vidrio, radio 30, ícono gris); `readOnly` + `onTap` para fechas, `autofocus` | — |
@@ -156,7 +157,7 @@ Todos en `lib/core/ui/` (los widgets en `lib/core/ui/widgets/`).
 ## Reglas de identidad
 
 - El nombre se escribe `$imple` y usa `AppLogo` (dorado con Pro).
-- Menú: Panel, Movimientos, Deudas, Pagos fijos y Ajustes (+ lo Pro). No agregar ítems sin aprobación.
+- Menú: Panel, Movimientos, Deudas, Pagos fijos, Reto y Ajustes (+ lo Pro). No agregar ítems sin aprobación.
 - Deudas: Tips de salida (Avalancha, Bola de nieve) piden Pro.
 - Dorado = Pro. Verde/rojo = ingreso/gasto o éxito/error.
 

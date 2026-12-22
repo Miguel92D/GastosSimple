@@ -243,6 +243,16 @@ class _AppDrawerState extends State<AppDrawer> with TickerProviderStateMixin {
                   },
                 ),
                 _DrawerItem(
+                  icon: AppIcons.challenge,
+                  title: context.watch<AppLocaleController>().text(
+                    'challenge_title',
+                  ),
+                  onTap: () {
+                    GeneralFlowService.goBack();
+                    GeneralFlowService.openChallenge();
+                  },
+                ),
+                _DrawerItem(
                   icon: AppIcons.settings,
                   title: context.watch<AppLocaleController>().text('settings'),
                   onTap: () {

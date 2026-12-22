@@ -44,6 +44,8 @@ class DailyAllowance {
 ///              o el presupuesto mensual)
 ///            − gastos del mes ANTERIORES a hoy
 ///            − gastos fijos (y cuotas) que faltan pagar este mes
+///            − ahorros del mes (D-039; no con presupuesto: ahorrar no es
+///              gastar del tope)
 /// por día    = disponible / días que quedan (incluido hoy)
 class DailyAllowanceService {
   DailyAllowanceService._();
@@ -67,11 +69,14 @@ class DailyAllowanceService {
     var income = 0.0;
     var spentBeforeToday = 0.0;
     var spentToday = 0.0;
+    var saved = 0.0;
     for (final t in monthTransactions) {
       if (t.date.year != now.year || t.date.month != now.month) continue;
       if (!t.date.isBefore(startOfTomorrow)) continue; // fecha futura
       if (t.isIncome) {
         income = Money.round(income + t.amount);
+      } else if (t.isSavings) {
+        saved = Money.round(saved + t.amount);
       } else if (t.date.isBefore(today)) {
         spentBeforeToday = Money.round(spentBeforeToday + t.amount);
       } else {
@@ -105,7 +110,9 @@ class DailyAllowanceService {
     final budget = monthlyBudget ?? 0;
     final usesBudget = budget > 0;
     final base = usesBudget ? budget : income + pendingIncome;
-    final available = Money.round(base - spentBeforeToday - pendingExpense);
+    final available = Money.round(
+      base - spentBeforeToday - pendingExpense - (usesBudget ? 0 : saved),
+    );
 
     if (Money.toCents(base) <= 0) {
       return DailyAllowance(

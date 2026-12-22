@@ -76,6 +76,9 @@ class L10nHelper {
       case 'bonus':
       case 'cat_bonus':
         return l10n.text('cat_bonus');
+      case 'ahorro':
+      case 'cat_savings':
+        return l10n.text('cat_savings');
       default:
         return category;
     }

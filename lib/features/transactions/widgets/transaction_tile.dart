@@ -81,7 +81,12 @@ class _TransactionTileState extends State<TransactionTile>
   @override
   Widget build(BuildContext context) {
     final isIncome = widget.transaction.isIncome;
-    final amountColor = isIncome ? AppColors.incomeGreen : AppColors.expenseRed;
+    // Un ahorro (Reto 365) sale del saldo, pero no es un gasto: violeta.
+    final amountColor = isIncome
+        ? AppColors.incomeGreen
+        : widget.transaction.isSavings
+        ? AppColors.primaryPurple
+        : AppColors.expenseRed;
     final amountPrefix = isIncome ? '+' : '-';
 
     final note = widget.transaction.note;

@@ -11,22 +11,28 @@ class TransactionCsv {
 
   /// [localize] traduce la categoría guardada al idioma de la app.
   /// [headers]: fecha, tipo, categoría, monto, nota (ya traducidos).
-  /// [typeLabels]: etiqueta para ingreso y para gasto.
+  /// [typeLabels]: etiqueta para ingreso, gasto y ahorro.
   static String build(
     List<Transaction> items, {
     required List<String> headers,
-    required ({String income, String expense}) typeLabels,
+    required ({String income, String expense, String savings}) typeLabels,
     String Function(String category)? localize,
   }) {
     final buffer = StringBuffer(bom)
       ..write(headers.map(_escape).join(_sep))
       ..write('\r\n');
     for (final t in items) {
-      final signed = t.isExpense ? -t.amount : t.amount;
+      final signed = t.isIncome ? t.amount : -t.amount;
       buffer
         ..write([
           _date(t.date),
-          _escape(t.isIncome ? typeLabels.income : typeLabels.expense),
+          _escape(
+            t.isIncome
+                ? typeLabels.income
+                : t.isSavings
+                ? typeLabels.savings
+                : typeLabels.expense,
+          ),
           _escape(localize?.call(t.category) ?? t.category),
           _amount(signed),
           _escape(t.note ?? ''),

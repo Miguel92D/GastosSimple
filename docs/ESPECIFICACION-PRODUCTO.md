@@ -22,7 +22,7 @@ Personas que quieren controlar su plata sin planillas ni apps complicadas. Abrir
 
 ## 3. Gratis y Pro
 
-- **Gratis**: carga rápida, inicio con "Podés gastar hoy", movimientos, pagos fijos y cuotas, deudas, respaldo, PIN.
+- **Gratis**: carga rápida, inicio con "Podés gastar hoy", movimientos, pagos fijos y cuotas, deudas, Reto 365 (D-039), respaldo, PIN.
 - **Pro** (pago único de por vida, `simple_pro_lifetime`): Estadísticas, Metas de ahorro, Bóveda Segura y Tips de salida en Deudas (P-05).
 - La pantalla Pro y el aviso de mejora prometen solo esos cuatro (`PremiumFlowService.proBenefitKeys`, P-08).
 - El estado Pro vive en `AppState.isPro` (se guarda en `SharedPreferences` con la clave `is_pro`) y lo activa `PurchaseService` después de comprar o restaurar en Google Play. **Nunca** se fuerza a `true` en el código. Para probar: `SharedPreferences.setMockInitialValues({'is_pro': true})` o `AppState.instance.setPro(true)`.
@@ -41,6 +41,7 @@ Personas que quieren controlar su plata sin planillas ni apps complicadas. Abrir
 | Movimientos | `transactions/screens/movements_screen.dart` | Queda |
 | Pagos fijos y cuotas | `transactions/screens/recurring_screen.dart` | Queda |
 | Deudas | `debts/screens/debt_screen.dart` | Queda |
+| Reto 365 (D-039) | `challenge/screens/challenge_screen.dart` | Agregada 2026-12-22 |
 | Configuración | `settings/screens/settings_screen.dart` | Queda |
 | Respaldo | `settings/screens/backup_screen.dart` | Queda |
 | Política de privacidad | `settings/screens/privacy_policy_screen.dart` | Queda |
@@ -61,7 +62,7 @@ Personas que quieren controlar su plata sin planillas ni apps complicadas. Abrir
 
 Minimalista. No se agregan entradas sin aprobación.
 
-- **General**: Inicio, Movimientos, Deudas, Pagos fijos, Configuración.
+- **General**: Inicio, Movimientos, Deudas, Pagos fijos, Reto (aprobado 2026-12-22, D-039), Configuración.
 - **Pro** (solo si `isPro`): Estadísticas, Metas de ahorro, Bóveda Segura.
 - No se presenta nada como "IA" si no usa un modelo de verdad. La proyección es estadística (`MonthlyProjectionService`).
 

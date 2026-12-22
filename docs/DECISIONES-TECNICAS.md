@@ -3,7 +3,7 @@
 > Cosas ya decididas. **Este documento manda sobre todos los demás.**
 > Una decisión solo se cambia con una nueva entrada (D-0xx) que diga cuál reemplaza.
 
-Última revisión: 2026-11-11 (auditoría, D-038).
+Última revisión: 2026-12-22 (Reto 365, D-039).
 
 ---
 
@@ -21,8 +21,8 @@ Cada tarea de la tabla de `CLAUDE.md` se hace en su propio chat. Un chat no empi
 No se cambian: paquete Flutter `gastos_simple`, app id / namespace `com.migueld.gastossimple`, Firebase, producto de compra `simple_pro_lifetime`. El nombre público es `$imple`.
 
 ### D-004 — Base de datos local y migraciones
-- SQLite con `sqflite`, archivo `simple_wallet.db`. **Versión actual: 16** (`lib/database/database_helper.dart`).
-- Historia: 12 = cuotas en deudas · 13 = `is_secret` y `anchor_day` en pagos fijos · 14 = cuotas en pagos fijos · 15 = total del plan · 16 = montos redondeados a centavos.
+- SQLite con `sqflite`, archivo `simple_wallet.db`. **Versión actual: 17** (`lib/database/database_helper.dart`).
+- Historia: 12 = cuotas en deudas · 13 = `is_secret` y `anchor_day` en pagos fijos · 14 = cuotas en pagos fijos · 15 = total del plan · 16 = montos redondeados a centavos · 17 = Reto 365 (D-039).
 - Cada paso de migración va en su propio `_tryExecute`, y tiene que poder correr **dos veces sin romper nada** (porque no sabemos con certeza qué versión tiene la 1.1.8 publicada, ver P-01).
 - La versión **nunca baja**. Toda columna nueva se agrega también en `_createDB`.
 - Nunca se borra la base de datos del usuario.
@@ -243,3 +243,17 @@ Tarea fuera de la tabla de chats, pedida por Miguel ("audita y repara todo lo qu
 - **`flutter analyze` limpio otra vez** (D-010): se sacaron los 33 avisos `unused_catch_stack` de `database_helper.dart` que había dejado el Flutter nuevo (D-037).
 - Comprobado: `flutter analyze` sin problemas, **245 tests** pasan. No cambió la base de datos, ni la versión, ni ningún cálculo de las pantallas. **Falta:** probar en el teléfono y publicar (sería 1.1.14 (20)).
 - Quedó para decidir: P-26 (huella y Bóveda) y P-27 (detalles menores).
+
+### D-039 — Reto 365 de ahorro (2026-12-22)
+Pedido y aprobado por Miguel. Rama `feature/reto-365`. Código en `lib/features/challenge/`.
+- **Gratis**, con ítem "Reto" en el menú entre Pagos fijos y Ajustes.
+- **Cuentas** en `SavingsChallenge` (sin base ni pantalla): 365 cuadritos, el n vale n × escala. Orden por parejas, primero el grande: 365, 1, 364, 2 … **184, 182, 183**. Ritmo = tachados − días transcurridos (el primer día, antes de guardar, da 1 atrasado).
+- **Tipo de movimiento nuevo, `ahorro`** (`Transaction.typeSavings`). Reemplaza lo de D-016 "un tipo que no es ingreso cuenta como gasto": baja el saldo (`calculateBalance`) y "Puedes gastar hoy" (salvo con presupuesto mensual), pero no suma en gastos ni en Estadísticas. Se ve violeta. No se edita con el formulario ni va a la Bóveda; se borra como cualquier movimiento, y borrarlo no destacha el cuadrito.
+- **Solo "Ya lo guardé" anota el ahorro**, si "Registrar ahorro" está prendido. La grilla solo tacha. Destachar borra también el ahorro. Cambiar la escala no cambia los ahorros ya anotados.
+- **Base 17:** tablas `challenge` (una fila) y `challenge_marks`, y columna `transactions.challenge_square`. El vínculo va por número de cuadrito, no por id, porque al restaurar los ids cambian.
+- **Respaldo:** clave `challenge` en el mismo archivo. Restaurar suma tachados; no pisa fechas, ni los ajustes si ya hay algo tachado. Una app anterior a esta versión ignora el reto y lee los ahorros como gastos.
+- **Recordatorio propio**, apagado de entrada (21:00). La librería ignora la fecha de un aviso diario, así que son siete semanales y se saltea el de hoy si ya se guardó.
+- **Deshacer:** un solo paso, mientras la app siga abierta.
+- **Diseño:** la barra usa `progressGradient` por pedido de Miguel (excepción a D-033), como `AppProgressBar.gradient`. Módulo nuevo `AppChallengeSquare`.
+- Tests: `savings_challenge_test`, `challenge_flow_test`, `challenge_screen_test` y `db_upgrade_test`.
+- **Falta:** probar en el teléfono y publicar con número de versión nuevo.

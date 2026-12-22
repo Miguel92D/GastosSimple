@@ -5,16 +5,23 @@ class Transaction {
   static const String typeIncome = 'ingreso';
   static const String typeExpense = 'gasto';
 
+  /// Plata apartada (Reto 365, D-039): baja el saldo pero no es un gasto.
+  static const String typeSavings = 'ahorro';
+
   final int? id;
   final double amount;
   final String category;
-  final String type; // "gasto" or "ingreso"
+  final String type; // "gasto", "ingreso" o "ahorro"
   final DateTime date;
   final int isSecret; // 0 = normal, 1 = secret
   final String? note;
   final bool isRecurring;
   final int? goalId;
   final double? goalAmount;
+
+  /// Cuadrito del Reto 365 que originó este ahorro (o null). El vínculo va
+  /// acá y no como id en el reto: al restaurar un respaldo los ids cambian.
+  final int? challengeSquare;
 
   Transaction({
     this.id,
@@ -27,6 +34,7 @@ class Transaction {
     this.isRecurring = false,
     this.goalId,
     this.goalAmount,
+    this.challengeSquare,
   });
 
   static String normalizeType(String? value) {
@@ -37,11 +45,15 @@ class Transaction {
     if (normalized == typeExpense || normalized == 'expense') {
       return typeExpense;
     }
+    if (normalized == typeSavings || normalized == 'savings') {
+      return typeSavings;
+    }
     return typeExpense;
   }
 
   bool get isIncome => normalizeType(type) == typeIncome;
   bool get isExpense => normalizeType(type) == typeExpense;
+  bool get isSavings => normalizeType(type) == typeSavings;
 
   Map<String, dynamic> toMap() {
     return {
@@ -56,6 +68,7 @@ class Transaction {
       'is_recurring': isRecurring ? 1 : 0,
       'goal_id': goalId,
       'goal_amount': goalAmount == null ? null : Money.round(goalAmount!),
+      'challenge_square': challengeSquare,
     };
   }
 
@@ -70,6 +83,7 @@ class Transaction {
     bool? isRecurring,
     int? goalId,
     double? goalAmount,
+    int? challengeSquare,
   }) {
     return Transaction(
       id: id ?? this.id,
@@ -82,6 +96,7 @@ class Transaction {
       isRecurring: isRecurring ?? this.isRecurring,
       goalId: goalId ?? this.goalId,
       goalAmount: goalAmount ?? this.goalAmount,
+      challengeSquare: challengeSquare ?? this.challengeSquare,
     );
   }
 
@@ -98,6 +113,7 @@ class Transaction {
       goalId: map['goal_id'],
       // null se mantiene null: al editar no se inventa un 0 en la meta.
       goalAmount: (map['goal_amount'] as num?)?.toDouble(),
+      challengeSquare: map['challenge_square'] as int?,
     );
   }
 }

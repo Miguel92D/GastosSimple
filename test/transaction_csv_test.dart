@@ -6,7 +6,7 @@ void main() {
   String csv(List<Transaction> items) => TransactionCsv.build(
     items,
     headers: ['Fecha', 'Tipo', 'Categoría', 'Monto', 'Nota'],
-    typeLabels: (income: 'Ingreso', expense: 'Gasto'),
+    typeLabels: (income: 'Ingreso', expense: 'Gasto', savings: 'Ahorro'),
     localize: (c) => c == 'Comida' ? 'Comida 🍔' : c,
   );
 

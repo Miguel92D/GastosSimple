@@ -26,6 +26,7 @@ import 'features/transactions/screens/quick_entry_screen.dart';
 import 'core/ui/app_theme.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'features/settings/screens/pin_screen.dart';
+import 'features/challenge/controllers/challenge_controller.dart';
 import 'features/settings/screens/consent_screen.dart';
 
 void main() async {
@@ -107,6 +108,7 @@ class _GastosSimpleAppState extends State<GastosSimpleApp>
       // Android deja la app viva en segundo plano: al volver se pregunta de
       // nuevo si la compra de PRO sigue vigente (D-027).
       PurchaseService.instance.refreshOwnershipIfPro();
+      ChallengeController.instance.refreshReminder();
     }
   }
 
@@ -128,9 +130,10 @@ class _GastosSimpleAppState extends State<GastosSimpleApp>
       // El recordatorio diario solo puede programarse cuando el plugin de
       // notificaciones ya terminó su init, por eso va en secuencia.
       await Future.wait([
-        NotificationService.instance.init().then(
-          (_) => NotificationService.instance.scheduleDailyReminder(),
-        ),
+        NotificationService.instance.init().then((_) async {
+          await NotificationService.instance.scheduleDailyReminder();
+          await ChallengeController.instance.refreshReminder();
+        }),
         PurchaseService.instance.init(),
       ]);
     } catch (e) {

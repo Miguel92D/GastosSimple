@@ -72,18 +72,21 @@ class TransactionHistoryList extends StatelessWidget {
         return Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            AppSheetOption(
-              icon: AppIcons.edit,
-              label: l10n.text('edit'),
-              onTap: () async {
-                GeneralFlowService.goBack();
-                final result = await TransactionFlowService.instance
-                    .openEditTransaction(context, transaction);
-                if (result == true) {
-                  onRefresh();
-                }
-              },
-            ),
+            // Un ahorro del Reto se cambia desde el Reto: el formulario
+            // solo conoce ingreso y gasto.
+            if (!transaction.isSavings)
+              AppSheetOption(
+                icon: AppIcons.edit,
+                label: l10n.text('edit'),
+                onTap: () async {
+                  GeneralFlowService.goBack();
+                  final result = await TransactionFlowService.instance
+                      .openEditTransaction(context, transaction);
+                  if (result == true) {
+                    onRefresh();
+                  }
+                },
+              ),
             AppSheetOption(
               icon: AppIcons.delete,
               color: AppColors.expenseRed,
@@ -134,7 +137,10 @@ class TransactionHistoryList extends StatelessWidget {
               // Deslizar a la derecha manda a la Bóveda, que es Pro: sin Pro
               // el movimiento quedaría escondido donde no se puede abrir.
               // Sacar de la Bóveda siempre se permite.
-              onArchive: !AppState.instance.isPro && transaction.isSecret == 0
+              // Un ahorro del Reto no va a la Bóveda.
+              onArchive:
+                  transaction.isSavings ||
+                      (!AppState.instance.isPro && transaction.isSecret == 0)
                   ? null
                   : () async {
                       if (transaction.isSecret == 1) {

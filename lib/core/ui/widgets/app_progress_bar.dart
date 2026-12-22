@@ -4,18 +4,26 @@ import '../app_radius.dart';
 
 /// Barra de progreso: alto 8, color liso, fondo blanco al 5%, animada.
 /// Una sola en toda la app (Deudas, Metas, Estadísticas, "Podés gastar hoy").
+/// Variante [AppProgressBar.gradient]: con degradado (Reto 365, D-039).
 class AppProgressBar extends StatelessWidget {
   static const double height = 8;
 
   /// De 0 a 1 (se recorta si se pasa).
   final double value;
   final Color color;
+  final Gradient? gradient;
 
   const AppProgressBar({
     super.key,
     required this.value,
     this.color = AppColors.primaryPurple,
-  });
+  }) : gradient = null;
+
+  const AppProgressBar.gradient({
+    super.key,
+    required this.value,
+    required Gradient this.gradient,
+  }) : color = AppColors.primaryPurple;
 
   @override
   Widget build(BuildContext context) {
@@ -35,7 +43,8 @@ class AppProgressBar extends StatelessWidget {
             heightFactor: 1,
             child: DecoratedBox(
               decoration: BoxDecoration(
-                color: color,
+                color: gradient == null ? color : null,
+                gradient: gradient,
                 borderRadius: BorderRadius.circular(AppRadius.bar),
               ),
             ),

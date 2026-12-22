@@ -75,7 +75,7 @@ class StatsService {
         if (t.date.isBefore(start) || !t.date.isBefore(end)) continue;
         if (t.isIncome) {
           income = Money.round(income + t.amount);
-        } else {
+        } else if (t.isExpense) {
           expense = Money.round(expense + t.amount);
         }
       }

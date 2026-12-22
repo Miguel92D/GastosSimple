@@ -6,12 +6,14 @@ import '../../transactions/models/transaction.dart';
 import '../../transactions/repositories/transaction_repository.dart';
 import '../../goals/models/goal.dart';
 import '../../debts/models/debt.dart';
+import '../../challenge/models/savings_challenge.dart';
 import '../../../database/database_helper.dart';
 import '../../../core/notifiers/transaction_notifier.dart';
 import '../../../core/utils/money.dart';
 
 class BackupController {
-  /// Formato v3: v2 + recurrencias + flag de si incluye la Bóveda.
+  /// Formato v3: v2 + recurrencias + flag de si incluye la Bóveda. El Reto
+  /// 365 (`challenge`) es una clave más: una app vieja la ignora.
   /// El restore sigue aceptando v1 (lista plana) y v2.
   static const int backupVersion = 3;
 
@@ -49,6 +51,7 @@ class BackupController {
         : <Transaction>[];
     final goals = await DatabaseHelper.instance.getGoals();
     final debts = await DatabaseHelper.instance.getDebts();
+    final challenge = await DatabaseHelper.instance.getChallenge();
     final recurring = [
       ...await DatabaseHelper.instance.getRecurringTransactions(),
       if (includeVault)
@@ -68,6 +71,15 @@ class BackupController {
       'goals': goals.map((e) => e.toMap()).toList(),
       'debts': debts.map((e) => e.toMap()).toList(),
       'recurring_transactions': recurring,
+      if (challenge != null)
+        'challenge': {
+          'scale': challenge.scale,
+          'start_date': challenge.startDate.toIso8601String(),
+          'marks': {
+            for (final m in challenge.marks.entries)
+              '${m.key}': m.value.toIso8601String(),
+          },
+        },
     };
 
     return jsonEncode(jsonData);
@@ -93,6 +105,7 @@ class BackupController {
     List<dynamic> goalItems = const [];
     List<dynamic> debtItems = const [];
     List<dynamic> recurringItems = const [];
+    SavingsChallenge? challenge;
 
     if (parsed is List) {
       txItems = parsed; // v1
@@ -101,6 +114,7 @@ class BackupController {
       goalItems = parsed['goals'] as List? ?? const [];
       debtItems = parsed['debts'] as List? ?? const [];
       recurringItems = parsed['recurring_transactions'] as List? ?? const [];
+      challenge = _challengeFrom(parsed['challenge'] as Map?);
     } else {
       throw const FormatException('Formato de backup no reconocido');
     }
@@ -125,9 +139,39 @@ class BackupController {
       ],
     };
 
-    final counts = await DatabaseHelper.instance.restoreBackupData(rows);
+    final counts = await DatabaseHelper.instance.restoreBackupData(
+      rows,
+      challenge: challenge == null
+          ? null
+          : {
+              'scale': challenge.scale,
+              'start_date': challenge.startDate.toIso8601String(),
+            },
+      challengeMarks: {
+        for (final m in (challenge?.marks ?? const {}).entries)
+          m.key: m.value.toIso8601String(),
+      },
+    );
     TransactionNotifier.instance.refresh();
     return counts;
+  }
+
+  static SavingsChallenge? _challengeFrom(Map? item) {
+    if (item == null) return null;
+    final scale = item['scale'] as int;
+    final marks = {
+      for (final m in (item['marks'] as Map? ?? const {}).entries)
+        int.parse(m.key as String): DateTime.parse(m.value as String),
+    };
+    if (scale <= 0 ||
+        marks.keys.any((n) => n < 1 || n > SavingsChallenge.squares)) {
+      throw const FormatException('Reto inválido en el backup');
+    }
+    return SavingsChallenge(
+      scale: scale,
+      startDate: DateTime.parse(item['start_date'] as String),
+      marks: marks,
+    );
   }
 
   static Map<String, Object?> _goalToRow(Goal goal) {

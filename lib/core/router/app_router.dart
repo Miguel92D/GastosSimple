@@ -12,6 +12,7 @@ import '../../features/analysis/screens/prediction_screen.dart';
 
 import '../../features/debts/screens/debt_screen.dart';
 import '../../features/goals/screens/savings_goals_screen.dart';
+import '../../features/challenge/screens/challenge_screen.dart';
 
 import '../../features/settings/screens/settings_screen.dart';
 import '../../features/settings/screens/pin_screen.dart';
@@ -121,6 +122,12 @@ class AppRouter {
         return MaterialPageRoute(
           settings: settings,
           builder: (_) => const SavingsGoalsScreen(),
+        );
+
+      case "/challenge":
+        return MaterialPageRoute(
+          settings: settings,
+          builder: (_) => const ChallengeScreen(),
         );
 
       case "/settings":

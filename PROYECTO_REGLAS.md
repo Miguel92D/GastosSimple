@@ -15,7 +15,7 @@ Este documento actúa como la fuente de verdad para el desarrollo asistido por I
 
 ## 2. Configuración de Menú Lateral (Drawer)
 El menú debe mantenerse minimalista y contener estrictamente:
-1. **Sección General**: Transacciones, Estadísticas, Deudas, Pagos fijos, Configuraciones.
+1. **Sección General**: Transacciones, Estadísticas, Deudas, Pagos fijos, Reto, Configuraciones. ("Reto" lo aprobó Miguel el 2026-12-22, D-039.)
 2. **Sección PRO** (Solo si `isPro` es true): Proyección del mes, Bóveda Segura.
    - No presentar funciones como "IA" o "Inteligencia Artificial" salvo que realmente usen un modelo. La proyección es estadística (`MonthlyProjectionService`).
 *Nota: No añadir más elementos sin aprobación explícita.*

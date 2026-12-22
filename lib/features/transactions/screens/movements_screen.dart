@@ -21,6 +21,7 @@ import '../../../core/ui/app_drawer.dart';
 import '../../../core/utils/currency_helper.dart';
 import '../../../core/utils/l10n_helper.dart';
 import '../../../core/utils/money.dart';
+import '../../../services/monthly_finance_service.dart';
 import 'package:gastos_simple/core/ui/app_icons.dart';
 import 'package:gastos_simple/core/ui/widgets/app_pill.dart';
 import 'package:gastos_simple/core/ui/widgets/app_section_title.dart';
@@ -96,6 +97,7 @@ class _MovementsScreenState extends State<MovementsScreen> {
         typeLabels: (
           income: l10n.text('csv_income'),
           expense: l10n.text('csv_expense'),
+          savings: l10n.text('cat_savings'),
         ),
         localize: (c) => L10nHelper.getLocalizedCategory(context, c),
       );
@@ -310,6 +312,20 @@ class _MovementsScreenState extends State<MovementsScreen> {
               ),
             ),
           ),
+          // Solo si hay ahorros del Reto: si no, sería un filtro vacío.
+          if (_all.any((t) => t.isSavings))
+            _FilterPill(
+              label: l10n.text('cat_savings'),
+              isSelected: _filter.type == TypeFilter.savings,
+              color: AppColors.primaryPurple,
+              onTap: () => _setFilter(
+                _filter.copyWith(
+                  type: _filter.type == TypeFilter.savings
+                      ? TypeFilter.all
+                      : TypeFilter.savings,
+                ),
+              ),
+            ),
           _FilterPill(
             label: categoryCount == 0
                 ? l10n.text('categories')
@@ -372,6 +388,7 @@ class _MovementsScreenState extends State<MovementsScreen> {
     final income = items.where((t) => t.isIncome).map((t) => t.amount);
     final expenseTotal = Money.sum(expense);
     final incomeTotal = Money.sum(income);
+    final savingsTotal = MonthlyFinanceService.calculateSavings(items);
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.screen),
       child: Row(
@@ -393,6 +410,13 @@ class _MovementsScreenState extends State<MovementsScreen> {
               '-${CurrencyHelper.formatPrivate(expenseTotal, context)}',
               style: AppTextStyles.subLabel.copyWith(
                 color: AppColors.expenseRed,
+              ),
+            ),
+          if (Money.toCents(savingsTotal) > 0)
+            Text(
+              '  -${CurrencyHelper.formatPrivate(savingsTotal, context)}',
+              style: AppTextStyles.subLabel.copyWith(
+                color: AppColors.primaryPurple,
               ),
             ),
         ],
